@@ -1,12 +1,47 @@
 from voyo.model.anthropic import AnthropicClient
-from voyo.model.base import ModelUsage, build_body
+from voyo.model.base import ModelUsage, apply_thinking, build_body
 from voyo.model.embedding import EmbeddingClient
 from voyo.model.high_model import HighModelClient, HighModelConfig
 from voyo.model.openai import OpenAiClient
-from voyo.model.types import ExtraBody, ExtraBodyInput, ResponseFormat
+from voyo.model.openai_responses import OpenAiResponsesClient
+from voyo.model.types import (
+    AnthropicContent,
+    AnthropicImageBlock,
+    AnthropicMsg,
+    AnthropicTextBlock,
+    AnthropicThinkingBlock,
+    AnthropicToolResultBlock,
+    AnthropicToolUseBlock,
+    ExtraBody,
+    ExtraBodyInput,
+    OpenAiContent,
+    OpenAiContentImage,
+    OpenAiContentText,
+    OpenAiMsg,
+    OpenAiResponsesMsg,
+    OpenAiToolCall,
+    ResponseFormat,
+    ResponsesContent,
+    ResponsesFunctionCallItem,
+    ResponsesFunctionCallOutputItem,
+    ResponsesInputImage,
+    ResponsesInputText,
+    ResponsesInputVideo,
+    ResponsesMessageItem,
+    ResponsesOutputText,
+    ResponsesReasoningItem,
+    ThinkingEffort,
+)
 
 __all__ = [
     "AnthropicClient",
+    "AnthropicContent",
+    "AnthropicImageBlock",
+    "AnthropicMsg",
+    "AnthropicTextBlock",
+    "AnthropicThinkingBlock",
+    "AnthropicToolResultBlock",
+    "AnthropicToolUseBlock",
     "EmbeddingClient",
     "ExtraBody",
     "ExtraBodyInput",
@@ -14,6 +49,24 @@ __all__ = [
     "HighModelConfig",
     "ModelUsage",
     "OpenAiClient",
+    "OpenAiContent",
+    "OpenAiContentImage",
+    "OpenAiContentText",
+    "OpenAiMsg",
+    "OpenAiResponsesClient",
+    "OpenAiResponsesMsg",
+    "OpenAiToolCall",
     "ResponseFormat",
+    "ResponsesContent",
+    "ResponsesFunctionCallItem",
+    "ResponsesFunctionCallOutputItem",
+    "ResponsesInputImage",
+    "ResponsesInputText",
+    "ResponsesInputVideo",
+    "ResponsesMessageItem",
+    "ResponsesOutputText",
+    "ResponsesReasoningItem",
+    "ThinkingEffort",
+    "apply_thinking",
     "build_body",
 ]

@@ -6,7 +6,7 @@ from typing import Any, Literal, TypedDict
 from voyo.model.anthropic import AnthropicClient
 from voyo.model.base import ModelUsage
 from voyo.model.openai import OpenAiClient
-from voyo.model.types import ExtraBodyInput
+from voyo.model.types import ExtraBodyInput, ThinkingEffort
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +67,7 @@ class HighModelClient:
         *,
         messages: list[dict[str, Any]],
         system: str | None = None,
-        thinking_enabled: bool = False,
+        effort: ThinkingEffort = "none",
         extra_body: ExtraBodyInput | None = None,
         temperature: float = 0.0,
         max_tokens: int = 4096,
@@ -79,7 +79,7 @@ class HighModelClient:
         entry = self._pick()
         return entry.client.chat(
             model=entry.model_name, messages=messages, system=system,
-            thinking_enabled=thinking_enabled, extra_body=extra_body,
+            effort=effort, extra_body=extra_body,
             temperature=temperature, max_tokens=max_tokens, retry_max=retry_max,
             stream=stream, usage=usage, timeout=timeout,
         )
@@ -89,7 +89,7 @@ class HighModelClient:
         *,
         messages: list[dict[str, Any]],
         system: str | None = None,
-        thinking_enabled: bool = False,
+        effort: ThinkingEffort = "none",
         extra_body: ExtraBodyInput | None = None,
         temperature: float = 0.0,
         max_tokens: int = 4096,
@@ -101,7 +101,7 @@ class HighModelClient:
         entry = self._pick()
         return await entry.client.achat(
             model=entry.model_name, messages=messages, system=system,
-            thinking_enabled=thinking_enabled, extra_body=extra_body,
+            effort=effort, extra_body=extra_body,
             temperature=temperature, max_tokens=max_tokens, retry_max=retry_max,
             stream=stream, usage=usage, timeout=timeout,
         )

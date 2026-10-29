@@ -8,7 +8,7 @@ import httpx
 
 from voyo.model.base import ModelUsage, build_body
 from voyo.model.rate_limit import RateLimiter
-from voyo.model.types import ExtraBodyInput
+from voyo.model.types import ExtraBodyInput, OpenAiMsg, ThinkingEffort
 from voyo.utils.exception import YoModelException
 from voyo.utils.exception_type import ExceptionType
 
@@ -45,9 +45,9 @@ class OpenAiClient:
         self,
         *,
         model: str,
-        messages: list[dict[str, Any]],
+        messages: list[OpenAiMsg],
         system: str | None = None,
-        thinking_enabled: bool = False,
+        effort: ThinkingEffort = "none",
         extra_body: ExtraBodyInput | None = None,
         temperature: float = 0.0,
         max_tokens: int = 4096,
@@ -59,7 +59,7 @@ class OpenAiClient:
         """同步调用；stream=True 返回 SSE 行迭代器，否则返回原始响应 dict。
         非流式：每次重试都重新进入 _limiter.acquire_sync（重新抢 sem + 重新节奏控制）。"""
         call_kwargs = dict(
-            model=model, messages=messages, system=system, thinking_enabled=thinking_enabled,
+            model=model, messages=messages, system=system, effort=effort,
             extra_body=extra_body, temperature=temperature, max_tokens=max_tokens,
             stream=stream, usage=usage, timeout=timeout,
         )
@@ -86,9 +86,9 @@ class OpenAiClient:
         self,
         *,
         model: str,
-        messages: list[dict[str, Any]],
+        messages: list[OpenAiMsg],
         system: str | None = None,
-        thinking_enabled: bool = False,
+        effort: ThinkingEffort = "none",
         extra_body: ExtraBodyInput | None = None,
         temperature: float = 0.0,
         max_tokens: int = 4096,
@@ -100,7 +100,7 @@ class OpenAiClient:
         """异步调用；stream=True 返回 SSE 行异步迭代器，否则返回原始响应 dict。
         非流式：每次重试都重新进入 _limiter.acquire（重新抢 asem + 重新节奏控制）。"""
         call_kwargs = dict(
-            model=model, messages=messages, system=system, thinking_enabled=thinking_enabled,
+            model=model, messages=messages, system=system, effort=effort,
             extra_body=extra_body, temperature=temperature, max_tokens=max_tokens,
             stream=stream, usage=usage, timeout=timeout,
         )
@@ -126,9 +126,9 @@ class OpenAiClient:
         self,
         *,
         model: str,
-        messages: list[dict[str, Any]],
+        messages: list[OpenAiMsg],
         system: str | None = None,
-        thinking_enabled: bool = False,
+        effort: ThinkingEffort = "none",
         extra_body: ExtraBodyInput | None = None,
         temperature: float = 0.0,
         max_tokens: int = 4096,
@@ -138,7 +138,7 @@ class OpenAiClient:
     ) -> dict[str, Any] | Iterator[str]:
         """单次实际同步请求（不含并发/限速/重试）。"""
         body = self._make_body(
-            model=model, messages=messages, system=system, thinking_enabled=thinking_enabled,
+            model=model, messages=messages, system=system, effort=effort,
             temperature=temperature, max_tokens=max_tokens, extra_body=extra_body, stream=stream,
         )
         if stream:
@@ -157,9 +157,9 @@ class OpenAiClient:
         self,
         *,
         model: str,
-        messages: list[dict[str, Any]],
+        messages: list[OpenAiMsg],
         system: str | None = None,
-        thinking_enabled: bool = False,
+        effort: ThinkingEffort = "none",
         extra_body: ExtraBodyInput | None = None,
         temperature: float = 0.0,
         max_tokens: int = 4096,
@@ -169,7 +169,7 @@ class OpenAiClient:
     ) -> dict[str, Any] | AsyncIterator[str]:
         """单次实际异步请求（不含并发/限速/重试）。"""
         body = self._make_body(
-            model=model, messages=messages, system=system, thinking_enabled=thinking_enabled,
+            model=model, messages=messages, system=system, effort=effort,
             temperature=temperature, max_tokens=max_tokens, extra_body=extra_body, stream=stream,
         )
         if stream:
@@ -194,14 +194,14 @@ class OpenAiClient:
 
     @staticmethod
     def _make_body(
-        *, model: str, messages: list[dict[str, Any]], system: str | None,
-        thinking_enabled: bool, temperature: float, max_tokens: int,
+        *, model: str, messages: list[OpenAiMsg], system: str | None,
+        effort: ThinkingEffort, temperature: float, max_tokens: int,
         extra_body: ExtraBodyInput | None, stream: bool,
     ) -> dict[str, Any]:
         if system:
             messages = [{"role": "system", "content": system}, *messages]
         body = build_body(
-            model=model, messages=messages, system=None, thinking_enabled=thinking_enabled,
+            model=model, messages=messages, system=None, effort=effort,
             temperature=temperature, max_tokens=max_tokens, extra_body=extra_body, stream=stream,
         )
         if stream:

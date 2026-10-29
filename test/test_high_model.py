@@ -1,5 +1,5 @@
 """Real API integration test for HighModelClient — 3 weighted providers from test/.env.
-1/2 为 anthropic 类型，3 为 openai 类型；权重 4:4:2。No mocks: real HTTP round-trip."""
+1 智谱 glm / 2 MiniMax / 3 内网 qwen，均为 openai 兼容出口；权重 4:4:2。No mocks: real HTTP round-trip."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ pytestmark = pytest.mark.skipif(not _ENV, reason="test/.env not found")
 
 def _configs() -> list[HighModelConfig]:
     configs = []
-    for i, mtype in ((1, "anthropic"), (2, "anthropic"), (3, "openai")):
+    for i, mtype in ((1, "openai"), (2, "openai"), (3, "openai")):
         configs.append(HighModelConfig(
             model_name=_ENV[f"MODEL_NAME{i}"],
             model_type=mtype,
