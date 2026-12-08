@@ -6,6 +6,7 @@ from typing import Any
 
 import httpx
 
+from voyo.constants import Constants
 from voyo.model.base import ModelUsage
 from voyo.model.rate_limit import RateLimiter
 from voyo.model.types import ExtraBodyInput, OpenAiResponsesMsg
@@ -50,8 +51,9 @@ class OpenAiResponsesClient:
         system: str | None = None,
         thinking_enabled: bool = False,
         extra_body: ExtraBodyInput | None = None,
+        headers: dict[str, str] | None = None,
         temperature: float = 0.0,
-        max_tokens: int = 4096,
+        max_tokens: int = Constants.MAX_TOKENS,
         retry_max: int = 1,
         stream: bool = False,
         usage: ModelUsage | None = None,
@@ -61,7 +63,7 @@ class OpenAiResponsesClient:
         非流式：每次重试都重新进入 _limiter.acquire_sync（重新抢 sem + 重新节奏控制）。"""
         call_kwargs = dict(
             model=model, messages=messages, system=system, thinking_enabled=thinking_enabled,
-            extra_body=extra_body, temperature=temperature, max_tokens=max_tokens,
+            extra_body=extra_body, headers=headers, temperature=temperature, max_tokens=max_tokens,
             stream=stream, usage=usage, timeout=timeout,
         )
         if stream:
@@ -89,8 +91,9 @@ class OpenAiResponsesClient:
         system: str | None = None,
         thinking_enabled: bool = False,
         extra_body: ExtraBodyInput | None = None,
+        headers: dict[str, str] | None = None,
         temperature: float = 0.0,
-        max_tokens: int = 4096,
+        max_tokens: int = Constants.MAX_TOKENS,
         retry_max: int = 1,
         stream: bool = False,
         usage: ModelUsage | None = None,
@@ -100,7 +103,7 @@ class OpenAiResponsesClient:
         非流式：每次重试都重新进入 _limiter.acquire（重新抢 asem + 重新节奏控制）。"""
         call_kwargs = dict(
             model=model, messages=messages, system=system, thinking_enabled=thinking_enabled,
-            extra_body=extra_body, temperature=temperature, max_tokens=max_tokens,
+            extra_body=extra_body, headers=headers, temperature=temperature, max_tokens=max_tokens,
             stream=stream, usage=usage, timeout=timeout,
         )
         if stream:
@@ -127,8 +130,9 @@ class OpenAiResponsesClient:
         system: str | None = None,
         thinking_enabled: bool = False,
         extra_body: ExtraBodyInput | None = None,
+        headers: dict[str, str] | None = None,
         temperature: float = 0.0,
-        max_tokens: int = 4096,
+        max_tokens: int = Constants.MAX_TOKENS,
         stream: bool = False,
         usage: ModelUsage | None = None,
         timeout: float = 300.0,
@@ -138,10 +142,11 @@ class OpenAiResponsesClient:
             model=model, messages=messages, system=system, thinking_enabled=thinking_enabled,
             temperature=temperature, max_tokens=max_tokens, extra_body=extra_body, stream=stream,
         )
+        merged = {**self._headers, **headers} if headers else self._headers
         if stream:
-            return self._stream_sync(body, usage, timeout)
+            return self._stream_sync(body, merged, usage, timeout)
         try:
-            resp = self._sync_client.post(self._url, json=body, headers=self._headers, timeout=timeout)
+            resp = self._sync_client.post(self._url, json=body, headers=merged, timeout=timeout)
         except httpx.TimeoutException as exc:
             raise YoModelException(ExceptionType.TIMEOUT, str(exc)) from exc
         if resp.status_code not in _OK_STATUS:
@@ -158,8 +163,9 @@ class OpenAiResponsesClient:
         system: str | None = None,
         thinking_enabled: bool = False,
         extra_body: ExtraBodyInput | None = None,
+        headers: dict[str, str] | None = None,
         temperature: float = 0.0,
-        max_tokens: int = 4096,
+        max_tokens: int = Constants.MAX_TOKENS,
         stream: bool = False,
         usage: ModelUsage | None = None,
         timeout: float = 300.0,
@@ -169,12 +175,13 @@ class OpenAiResponsesClient:
             model=model, messages=messages, system=system, thinking_enabled=thinking_enabled,
             temperature=temperature, max_tokens=max_tokens, extra_body=extra_body, stream=stream,
         )
+        merged = {**self._headers, **headers} if headers else self._headers
         if stream:
-            return self._stream_async(body, usage, timeout)
+            return self._stream_async(body, merged, usage, timeout)
         logger.info("openai responses request start: model=%s stream=False timeout=%s", model, timeout)
         _t0 = time.monotonic()
         try:
-            resp = await self._async_client.post(self._url, json=body, headers=self._headers, timeout=timeout)
+            resp = await self._async_client.post(self._url, json=body, headers=merged, timeout=timeout)
         except httpx.TimeoutException as exc:
             raise YoModelException(ExceptionType.TIMEOUT, str(exc)) from exc
         if resp.status_code not in _OK_STATUS:
@@ -210,10 +217,10 @@ class OpenAiResponsesClient:
             body.update(extra_body)
         return body
 
-    def _stream_sync(self, body: dict[str, Any], usage: ModelUsage | None, timeout: float) -> Iterator[str]:
+    def _stream_sync(self, body: dict[str, Any], headers: dict[str, str], usage: ModelUsage | None, timeout: float) -> Iterator[str]:
         stream_usage: dict[str, Any] = {}
         try:
-            with self._sync_client.stream("POST", self._url, json=body, headers=self._headers, timeout=timeout) as resp:
+            with self._sync_client.stream("POST", self._url, json=body, headers=headers, timeout=timeout) as resp:
                 if resp.status_code not in _OK_STATUS:
                     resp.read()
                     raise YoModelException(resp.status_code, resp.text)
@@ -230,10 +237,10 @@ class OpenAiResponsesClient:
             raise YoModelException(ExceptionType.TIMEOUT, str(exc)) from exc
         self._collect_usage(usage, stream_usage)
 
-    async def _stream_async(self, body: dict[str, Any], usage: ModelUsage | None, timeout: float) -> AsyncIterator[str]:
+    async def _stream_async(self, body: dict[str, Any], headers: dict[str, str], usage: ModelUsage | None, timeout: float) -> AsyncIterator[str]:
         stream_usage: dict[str, Any] = {}
         try:
-            async with self._async_client.stream("POST", self._url, json=body, headers=self._headers, timeout=timeout) as resp:
+            async with self._async_client.stream("POST", self._url, json=body, headers=headers, timeout=timeout) as resp:
                 if resp.status_code not in _OK_STATUS:
                     await resp.aread()
                     raise YoModelException(resp.status_code, resp.text)

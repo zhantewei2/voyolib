@@ -64,6 +64,12 @@ SEEDS: list[dict[str, str]] = [
     {
         "type": "tool",
         "lang": "common",
+        "question": "llm_pool LlmPool 模型池 负载均衡 加权轮询 多模型 多密钥 openai anthropic",
+        "doc_name": "llm_pool",
+    },
+    {
+        "type": "tool",
+        "lang": "common",
         "question": "embedding EmbeddingClient 向量 嵌入 embed text-embedding",
         "doc_name": "embedding",
     },

@@ -15,3 +15,15 @@
 ## 构建项目文档
 
 查看 `voyolibmcp/guide.md`
+
+## 发布
+
+- 版本号只在 `pyproject.toml` 修改，改完执行 `uv lock` 同步 `uv.lock`
+- 新增功能升 minor，修复 bug 升 patch
+- tag 与版本号保持一致，如 `v0.3.0`
+- 推送 tag 到 GitHub，GitHub Actions 自动构建并发布 PyPI：
+
+```bash
+git tag v0.3.1
+git push origin v0.3.1
+```

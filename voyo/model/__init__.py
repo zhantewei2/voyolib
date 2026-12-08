@@ -1,6 +1,7 @@
 from voyo.model.anthropic import AnthropicClient
 from voyo.model.base import ModelUsage, build_body
 from voyo.model.embedding import EmbeddingClient
+from voyo.model.llm_pool import LlmPool, ModelType
 from voyo.model.openai import OpenAiClient
 from voyo.model.openai_responses import OpenAiResponsesClient
 from voyo.model.types import (
@@ -30,6 +31,7 @@ from voyo.model.types import (
     ResponsesOutputText,
     ResponsesReasoningItem,
 )
+from voyo.model.utils import LlmResponse, LlmUsage
 
 __all__ = [
     "AnthropicClient",
@@ -43,6 +45,10 @@ __all__ = [
     "EmbeddingClient",
     "ExtraBody",
     "ExtraBodyInput",
+    "LlmPool",
+    "LlmResponse",
+    "LlmUsage",
+    "ModelType",
     "ModelUsage",
     "OpenAiClient",
     "OpenAiContent",
