@@ -8,7 +8,13 @@ from voyo.constants import Constants
 from voyo.model.anthropic import AnthropicClient
 from voyo.model.openai import OpenAiClient
 from voyo.model.openai_responses import OpenAiResponsesClient
-from voyo.model.types import AnthropicMsg, ExtraBodyInput, OpenAiMsg, OpenAiResponsesMsg
+from voyo.model.types import (
+    AnthropicMsg,
+    ExtraBodyInput,
+    OpenAiMsg,
+    OpenAiResponsesMsg,
+    ThinkingEffort,
+)
 from voyo.model.utils import (
     LlmResponse,
     normalize_anthropic,
@@ -84,7 +90,7 @@ class LlmPool:
         self,
         messages: list[_Msg],
         system: str | None,
-        thinking_enabled: bool,
+        effort: ThinkingEffort,
         extra_body: ExtraBodyInput | None,
         temperature: float,
         max_tokens: int,
@@ -97,7 +103,7 @@ class LlmPool:
             model=ep.model_name,
             messages=messages,
             system=system,
-            thinking_enabled=thinking_enabled,
+            effort=effort,
             extra_body=extra_body,
             temperature=temperature,
             max_tokens=max_tokens,
@@ -111,7 +117,7 @@ class LlmPool:
         *,
         messages: list[_Msg],
         system: str | None = None,
-        thinking_enabled: bool = False,
+        effort: ThinkingEffort = "none",
         extra_body: ExtraBodyInput | None = None,
         temperature: float = 0.0,
         max_tokens: int = Constants.MAX_TOKENS,
@@ -119,7 +125,7 @@ class LlmPool:
         timeout: float = 300.0,
     ) -> LlmResponse:
         ep, kwargs = self._prepare(
-            messages, system, thinking_enabled, extra_body, temperature, max_tokens, retry_max, timeout
+            messages, system, effort, extra_body, temperature, max_tokens, retry_max, timeout
         )
         return ep.normalize(ep.client.chat(**kwargs))
 
@@ -128,7 +134,7 @@ class LlmPool:
         *,
         messages: list[_Msg],
         system: str | None = None,
-        thinking_enabled: bool = False,
+        effort: ThinkingEffort = "none",
         extra_body: ExtraBodyInput | None = None,
         temperature: float = 0.0,
         max_tokens: int = Constants.MAX_TOKENS,
@@ -136,6 +142,6 @@ class LlmPool:
         timeout: float = 300.0,
     ) -> LlmResponse:
         ep, kwargs = self._prepare(
-            messages, system, thinking_enabled, extra_body, temperature, max_tokens, retry_max, timeout
+            messages, system, effort, extra_body, temperature, max_tokens, retry_max, timeout
         )
         return ep.normalize(await ep.client.achat(**kwargs))

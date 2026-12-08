@@ -7,9 +7,9 @@ from typing import Any
 import httpx
 
 from voyo.constants import Constants
-from voyo.model.base import ModelUsage
+from voyo.model.base import ModelUsage, apply_thinking
 from voyo.model.rate_limit import RateLimiter
-from voyo.model.types import ExtraBodyInput, OpenAiResponsesMsg
+from voyo.model.types import ExtraBodyInput, OpenAiResponsesMsg, ThinkingEffort
 from voyo.utils.exception import YoModelException
 from voyo.utils.exception_type import ExceptionType
 
@@ -21,7 +21,7 @@ _OK_STATUS = (200, 201, 202)
 class OpenAiResponsesClient:
     """httpx 直连 OpenAI Responses API（/v1/responses）；传入 ModelUsage 实例时才统计 token 用量。
     max_workers 与 rpm 默认 0 表示不限制；>0 时由内部 RateLimiter 控制并发与请求节奏。
-    thinking_enabled=True 时发送 reasoning={"effort": "high"}，可用 extra_body 覆盖（如 {"reasoning": {"effort": "low"}}）。
+    effort 控制思考强度（NONE/low/high/max），经 apply_thinking 写入 reasoning 等兼容字段，extra_body 可覆盖。
     """
 
     def __init__(
@@ -49,7 +49,7 @@ class OpenAiResponsesClient:
         model: str,
         messages: list[OpenAiResponsesMsg],
         system: str | None = None,
-        thinking_enabled: bool = False,
+        effort: ThinkingEffort = "none",
         extra_body: ExtraBodyInput | None = None,
         headers: dict[str, str] | None = None,
         temperature: float = 0.0,
@@ -62,7 +62,7 @@ class OpenAiResponsesClient:
         """同步调用；stream=True 返回 SSE 行迭代器，否则返回原始响应 dict。
         非流式：每次重试都重新进入 _limiter.acquire_sync（重新抢 sem + 重新节奏控制）。"""
         call_kwargs = dict(
-            model=model, messages=messages, system=system, thinking_enabled=thinking_enabled,
+model=model, messages=messages, system=system, effort=effort,
             extra_body=extra_body, headers=headers, temperature=temperature, max_tokens=max_tokens,
             stream=stream, usage=usage, timeout=timeout,
         )
@@ -89,7 +89,7 @@ class OpenAiResponsesClient:
         model: str,
         messages: list[OpenAiResponsesMsg],
         system: str | None = None,
-        thinking_enabled: bool = False,
+        effort: ThinkingEffort = "none",
         extra_body: ExtraBodyInput | None = None,
         headers: dict[str, str] | None = None,
         temperature: float = 0.0,
@@ -102,7 +102,7 @@ class OpenAiResponsesClient:
         """异步调用；stream=True 返回 SSE 行异步迭代器，否则返回原始响应 dict。
         非流式：每次重试都重新进入 _limiter.acquire（重新抢 asem + 重新节奏控制）。"""
         call_kwargs = dict(
-            model=model, messages=messages, system=system, thinking_enabled=thinking_enabled,
+model=model, messages=messages, system=system, effort=effort,
             extra_body=extra_body, headers=headers, temperature=temperature, max_tokens=max_tokens,
             stream=stream, usage=usage, timeout=timeout,
         )
@@ -128,7 +128,7 @@ class OpenAiResponsesClient:
         model: str,
         messages: list[OpenAiResponsesMsg],
         system: str | None = None,
-        thinking_enabled: bool = False,
+        effort: ThinkingEffort = "none",
         extra_body: ExtraBodyInput | None = None,
         headers: dict[str, str] | None = None,
         temperature: float = 0.0,
@@ -139,7 +139,7 @@ class OpenAiResponsesClient:
     ) -> dict[str, Any] | Iterator[str]:
         """单次实际同步请求（不含并发/限速/重试）。"""
         body = self._make_body(
-            model=model, messages=messages, system=system, thinking_enabled=thinking_enabled,
+            model=model, messages=messages, system=system, effort=effort,
             temperature=temperature, max_tokens=max_tokens, extra_body=extra_body, stream=stream,
         )
         merged = {**self._headers, **headers} if headers else self._headers
@@ -161,7 +161,7 @@ class OpenAiResponsesClient:
         model: str,
         messages: list[OpenAiResponsesMsg],
         system: str | None = None,
-        thinking_enabled: bool = False,
+        effort: ThinkingEffort = "none",
         extra_body: ExtraBodyInput | None = None,
         headers: dict[str, str] | None = None,
         temperature: float = 0.0,
@@ -172,7 +172,7 @@ class OpenAiResponsesClient:
     ) -> dict[str, Any] | AsyncIterator[str]:
         """单次实际异步请求（不含并发/限速/重试）。"""
         body = self._make_body(
-            model=model, messages=messages, system=system, thinking_enabled=thinking_enabled,
+            model=model, messages=messages, system=system, effort=effort,
             temperature=temperature, max_tokens=max_tokens, extra_body=extra_body, stream=stream,
         )
         merged = {**self._headers, **headers} if headers else self._headers
@@ -199,7 +199,7 @@ class OpenAiResponsesClient:
     @staticmethod
     def _make_body(
         *, model: str, messages: list[OpenAiResponsesMsg], system: str | None,
-        thinking_enabled: bool, temperature: float, max_tokens: int,
+        effort: ThinkingEffort, temperature: float, max_tokens: int,
         extra_body: ExtraBodyInput | None, stream: bool,
     ) -> dict[str, Any]:
         body: dict[str, Any] = {
@@ -211,8 +211,7 @@ class OpenAiResponsesClient:
         }
         if system:
             body["instructions"] = system
-        if thinking_enabled:
-            body["reasoning"] = {"effort": "high"}
+        apply_thinking(effort, body)
         if extra_body:
             body.update(extra_body)
         return body

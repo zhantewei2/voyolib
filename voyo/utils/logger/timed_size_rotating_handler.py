@@ -16,7 +16,7 @@ class TimedAndSizeRotatingFileHandler(TimedRotatingFileHandler):
     def shouldRollover(self, record):
         if super().shouldRollover(record):
             return True
-        if self.max_bytes > 0:
+        if self.max_bytes > 0 and self.stream is not None:
             self.stream.seek(0, 2)
             if self.stream.tell() >= self.max_bytes:
                 return True

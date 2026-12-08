@@ -8,7 +8,7 @@ import httpx
 from voyo.constants import Constants
 from voyo.model.base import ModelUsage, build_body
 from voyo.model.rate_limit import RateLimiter
-from voyo.model.types import AnthropicMsg, ExtraBodyInput
+from voyo.model.types import AnthropicMsg, ExtraBodyInput, ThinkingEffort
 from voyo.utils.exception import YoModelException
 from voyo.utils.exception_type import ExceptionType
 
@@ -51,7 +51,7 @@ class AnthropicClient:
         model: str,
         messages: list[AnthropicMsg],
         system: str | None = None,
-        thinking_enabled: bool = False,
+        effort: ThinkingEffort = "none",
         extra_body: ExtraBodyInput | None = None,
         headers: dict[str, str] | None = None,
         temperature: float = 0.0,
@@ -64,7 +64,7 @@ class AnthropicClient:
         """同步调用；stream=True 返回 SSE 行迭代器，否则返回原始响应 dict。
         非流式：每次重试都重新进入 _limiter.acquire_sync（重新抢 sem + 重新节奏控制）。"""
         call_kwargs = dict(
-            model=model, messages=messages, system=system, thinking_enabled=thinking_enabled,
+model=model, messages=messages, system=system, effort=effort,
             extra_body=extra_body, headers=headers, temperature=temperature, max_tokens=max_tokens,
             stream=stream, usage=usage, timeout=timeout,
         )
@@ -80,10 +80,12 @@ class AnthropicClient:
                 logger.error(
                     "anthropic request failed: status=%s body=%s", err.status_code, err.msg,
                 )
-                self._limiter.is_rate_limited_text(err.status_code, err.msg)
+                rate_limited = self._limiter.is_rate_limited_text(err.status_code, err.msg)
                 if _req_count == retry_max - 1:
                     raise err
-                continue
+                if rate_limited:
+                    # 429 退避只作用于当前线程，不阻塞其他并发请求
+                    self._limiter.penalty_sleep_sync()
 
     async def achat(
         self,
@@ -91,7 +93,7 @@ class AnthropicClient:
         model: str,
         messages: list[AnthropicMsg],
         system: str | None = None,
-        thinking_enabled: bool = False,
+        effort: ThinkingEffort = "none",
         extra_body: ExtraBodyInput | None = None,
         headers: dict[str, str] | None = None,
         temperature: float = 0.0,
@@ -104,7 +106,7 @@ class AnthropicClient:
         """异步调用；stream=True 返回 SSE 行异步迭代器，否则返回原始响应 dict。
         非流式：每次重试都重新进入 _limiter.acquire（重新抢 asem + 重新节奏控制）。"""
         call_kwargs = dict(
-            model=model, messages=messages, system=system, thinking_enabled=thinking_enabled,
+model=model, messages=messages, system=system, effort=effort,
             extra_body=extra_body, headers=headers, temperature=temperature, max_tokens=max_tokens,
             stream=stream, usage=usage, timeout=timeout,
         )
@@ -119,10 +121,12 @@ class AnthropicClient:
                 logger.error(
                     "anthropic request failed: status=%s body=%s", err.status_code, err.msg,
                 )
-                self._limiter.is_rate_limited_text(err.status_code, err.msg)
+                rate_limited = self._limiter.is_rate_limited_text(err.status_code, err.msg)
                 if _req_count == retry_max - 1:
                     raise err
-                continue
+                if rate_limited:
+                    # 429 退避只作用于当前协程，不阻塞其他并发请求
+                    await self._limiter.penalty_sleep()
 
     def _chat(
         self,
@@ -130,7 +134,7 @@ class AnthropicClient:
         model: str,
         messages: list[AnthropicMsg],
         system: str | None = None,
-        thinking_enabled: bool = False,
+        effort: ThinkingEffort = "none",
         extra_body: ExtraBodyInput | None = None,
         headers: dict[str, str] | None = None,
         temperature: float = 0.0,
@@ -141,7 +145,7 @@ class AnthropicClient:
     ) -> dict[str, Any] | Iterator[str]:
         """单次实际同步请求（不含并发/限速/重试）。"""
         body = build_body(
-            model=model, messages=messages, system=system, thinking_enabled=thinking_enabled,
+            model=model, messages=messages, system=system, effort=effort,
             temperature=temperature, max_tokens=max_tokens, extra_body=extra_body, stream=stream,
         )
         merged = {**self._headers, **headers} if headers else self._headers
@@ -163,7 +167,7 @@ class AnthropicClient:
         model: str,
         messages: list[AnthropicMsg],
         system: str | None = None,
-        thinking_enabled: bool = False,
+        effort: ThinkingEffort = "none",
         extra_body: ExtraBodyInput | None = None,
         headers: dict[str, str] | None = None,
         temperature: float = 0.0,
@@ -174,7 +178,7 @@ class AnthropicClient:
     ) -> dict[str, Any] | AsyncIterator[str]:
         """单次实际异步请求（不含并发/限速/重试）。"""
         body = build_body(
-            model=model, messages=messages, system=system, thinking_enabled=thinking_enabled,
+            model=model, messages=messages, system=system, effort=effort,
             temperature=temperature, max_tokens=max_tokens, extra_body=extra_body, stream=stream,
         )
         merged = {**self._headers, **headers} if headers else self._headers

@@ -21,7 +21,7 @@ raw = client.chat(
     model="MiniMax-M3.1-Flash",
     messages=[{"role": "user", "content": "你好"}],  # 写入 input，兼容 role/content 数组
     system=None,                # system 独立传参，写入 instructions
-    thinking_enabled=False,     # True 时写入 reasoning={"effort": "high"}，可用 extra_body 覆盖档位
+    effort="none",     # none/low/high/max：写 reasoning={"effort": ...} 等兼容写法，可用 extra_body 覆盖档位
     temperature=0.0,            # MiniMax M3.x 不支持 temperature，传入被忽略
     max_tokens=40960,           # 默认 Constants.MAX_TOKENS，写入 max_output_tokens
     extra_body=None,            # 透传合并进 body（如 {"reasoning": {"effort": "low"}}、{"store": false}）

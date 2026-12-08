@@ -16,7 +16,7 @@ resp = pool.chat(
         {"role": "user", "content": "你好"},
     ],
     system=None,              # system 角色消息自动摘出并并入 system 参数
-    thinking_enabled=False,
+    effort="none",            # none/low/high/max
     extra_body=None,
     temperature=0.0,
     max_tokens=40960,         # 默认 Constants.MAX_TOKENS

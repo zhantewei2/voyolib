@@ -40,7 +40,8 @@ Thumbs.db
 node_modules/
 
 settings.*.json
-
+test.py
+test/
 settings.json
 
 

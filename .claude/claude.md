@@ -12,6 +12,11 @@
 
 禁止mock!
 
+## 安全
+
+- 禁止在代码、文档、配置中硬编码 api_key / token 等密钥；密钥只放环境变量或被 .gitignore 忽略的文件（如 `test/.env`）。
+- 提交前确认 `git diff` 中不含任何密钥。
+
 ## 构建项目文档
 
 查看 `voyolibmcp/guide.md`

@@ -1,6 +1,6 @@
 from typing import Any
 
-from voyo.model.types import ExtraBodyInput
+from voyo.model.types import ExtraBodyInput, ThinkingEffort
 
 
 class ModelUsage:
@@ -27,12 +27,30 @@ class ModelUsage:
         )
 
 
+def apply_thinking(effort: ThinkingEffort, body: dict[str, Any]) -> None:
+    """按 effort 往 body 写入各家思考开关/强度的兼容写法，extra_body 后置 update 可覆盖。
+    anthropic: thinking.type + output_config.effort；openai: reasoning / reasoning_effort；
+    qwen(vllm): chat_template_kwargs.enable_thinking。"""
+    if effort not in ("none", "low", "high", "max"):
+        raise ValueError(f"effort 仅支持 none/low/high/max: {effort}")
+    on = effort != "none"
+    body["thinking"] = {"type": "enabled" if on else "disabled"}
+    body["enabled_thinking"] = on
+    chat_kwargs = dict(body.get("chat_template_kwargs") or {})
+    chat_kwargs["enable_thinking"] = on
+    body["chat_template_kwargs"] = chat_kwargs
+    if on:
+        body["output_config"] = {**(body.get("output_config") or {}), "effort": effort}
+        body["reasoning"] = {"effort": effort}
+        body["reasoning_effort"] = effort
+
+
 def build_body(
     *,
     model: str,
     messages: list[dict[str, Any]],
     system: str | None,
-    thinking_enabled: bool,
+    effort: ThinkingEffort = "none",
     temperature: float,
     max_tokens: int,
     extra_body: ExtraBodyInput | None,
@@ -48,17 +66,9 @@ def build_body(
     if system:
         body["system"] = system
 
+    apply_thinking(effort, body)
+
     if extra_body:
         body.update(extra_body)
 
-    if thinking_enabled is not None:
-        # for anthropic
-        body["thinking"] = {"type": "enabled" if thinking_enabled else "disabled"}
-        # for openai
-        body["enabled_thinking"] = thinking_enabled
-        # for qwen chat_template_kwargs
-        chat_kwargs= dict(body.get("chat_template_kwargs") or {})
-        chat_kwargs["enable_thinking"]=thinking_enabled
-        body["chat_template_kwargs"]= chat_kwargs     
-        
     return body

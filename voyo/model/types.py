@@ -144,6 +144,10 @@ OpenAiResponsesMsg = (
 )
 
 
+# 思考强度：none 关闭；low/high/max 递增（各家写法由 base.apply_thinking 统一落 body）
+ThinkingEffort = Literal["none", "low", "high", "max"]
+
+
 class ExtraBody(TypedDict, total=False):
     enable_thinking: bool
     thinking: bool
