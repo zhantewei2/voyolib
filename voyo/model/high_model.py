@@ -7,11 +7,20 @@ from voyo.constants import Constants
 from voyo.model.anthropic import AnthropicClient
 from voyo.model.base import ModelUsage
 from voyo.model.openai import OpenAiClient
+from voyo.model.openai_responses import OpenAiResponsesClient
 from voyo.model.types import ExtraBodyInput, ThinkingEffort
 
 logger = logging.getLogger(__name__)
 
-ModelType = Literal["anthropic", "openai"]
+ModelType = Literal["anthropic", "openai", "openai_response"]
+
+_CLIENT_TYPES: dict[
+    str, type[AnthropicClient] | type[OpenAiClient] | type[OpenAiResponsesClient]
+] = {
+    "anthropic": AnthropicClient,
+    "openai": OpenAiClient,
+    "openai_response": OpenAiResponsesClient,
+}
 
 
 class HighModelConfig(TypedDict, total=False):
@@ -27,7 +36,12 @@ class HighModelConfig(TypedDict, total=False):
 class _Entry:
     __slots__ = ("client", "model_name", "weight")
 
-    def __init__(self, client: OpenAiClient | AnthropicClient, model_name: str, weight: int) -> None:
+    def __init__(
+        self,
+        client: OpenAiClient | AnthropicClient | OpenAiResponsesClient,
+        model_name: str,
+        weight: int,
+    ) -> None:
         self.client = client
         self.model_name = model_name
         self.weight = weight
@@ -35,7 +49,8 @@ class _Entry:
 
 class HighModelClient:
     """多供应商 chat 客户端：按 weight 加权随机选择内部 client 发起调用，实现出口端负载均衡。
-    max_workers/rpm 在 config 中按模型配置，chat/achat 调用方不传这两个参数。
+    支持 anthropic / openai / openai_response 三类接口；max_workers/rpm 在 config 中按模型配置，
+    chat/achat 调用方不传这两个参数。
     """
 
     def __init__(self, configs: list[HighModelConfig]) -> None:
@@ -47,7 +62,9 @@ class HighModelClient:
             if weight <= 0:
                 raise ValueError(f"model_weight 必须为正数: {cfg.get('model_name')}")
             model_type: ModelType = cfg.get("model_type", "openai")
-            cls = AnthropicClient if model_type == "anthropic" else OpenAiClient
+            cls = _CLIENT_TYPES.get(model_type)
+            if cls is None:
+                raise ValueError(f"不支持的 model_type: {model_type}")
             client = cls(
                 base_url=cfg["model_url"],
                 api_key=cfg["model_token"],

@@ -69,8 +69,8 @@ SEEDS: list[dict[str, str]] = [
     {
         "type": "tool",
         "lang": "common",
-        "question": "llm_pool LlmPool 模型池 负载均衡 加权轮询 多模型 多密钥 openai anthropic",
-        "doc_name": "llm_pool",
+        "question": "high_model HighModelClient 模型池 模型路由 负载均衡 加权随机 多模型 多密钥 openai anthropic",
+        "doc_name": "high_model",
     },
     {
         "type": "tool",

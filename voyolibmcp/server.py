@@ -58,10 +58,10 @@ async def get_common_tool_doc(tool_name: str = "", query: str = "", limit: int =
 
 @mcp.tool()
 async def get_ai_tool_doc(tool_name: str = "", query: str = "", limit: int = 3) -> str:
-    """获取 AI 工具文档：大模型对话（openai / openai_responses）、多模型池（llm_pool）、文本向量嵌入（embedding）、文本分块（chunk）。
+    """获取 AI 工具文档：大模型对话（openai / openai_responses）、模型路由（high_model）、文本向量嵌入（embedding）、文本分块（chunk）。
 
     Args:
-        tool_name: 工具名，openai（兼容 OpenAI chat/completions 格式的 LLM 接口）、openai_responses（OpenAI Responses API 格式，兼容 MiniMax 等）、llm_pool（多模型加权轮询池，统一返回结构）、embedding（向量嵌入）、chunk（按 token 切分文本）；为空时按 query 搜索。
+        tool_name: 工具名，openai（兼容 OpenAI chat/completions 格式的 LLM 接口）、openai_responses（OpenAI Responses API 格式，兼容 MiniMax 等）、high_model（多模型加权随机路由器）、embedding（向量嵌入）、chunk（按 token 切分文本）；为空时按 query 搜索。
         query: 额外查询关键词。
         limit: 返回文档数量上限。
     """
